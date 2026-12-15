@@ -17,7 +17,8 @@ export const UserRepository = {
 
   async create(data) {
     const user = new User(data);
-    return user.save();
+    await user.save();
+    return User.findById(user._id, DEFAULT_PROJECTION).lean();
   },
 
   async update(id, data) {

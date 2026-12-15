@@ -1,6 +1,11 @@
 import { ProductRepository } from '../repositories/ProductRepository.js';
 import { PRODUCT_STATUS, HTTP_STATUS, ERROR_MESSAGES } from '../constants/index.js';
 import { AppError } from '../errors/AppError.js';
+import { isValidObjectId } from '../utils/validation.js';
+
+function assertValidId(id) {
+  if (!isValidObjectId(id)) throw new AppError(ERROR_MESSAGES.INVALID_ID, HTTP_STATUS.BAD_REQUEST);
+}
 
 function validateProductData(data, isUpdate = false) {
   if (!isUpdate) {
@@ -29,6 +34,7 @@ export const ProductService = {
   },
 
   async getById(id) {
+    assertValidId(id);
     const product = await ProductRepository.findById(id);
     if (!product) throw new AppError(ERROR_MESSAGES.PRODUCT_NOT_FOUND, HTTP_STATUS.NOT_FOUND);
     return product;
@@ -41,6 +47,7 @@ export const ProductService = {
   },
 
   async update(id, data) {
+    assertValidId(id);
     validateProductData(data, true);
     const existing = await ProductRepository.findById(id);
     if (!existing) throw new AppError(ERROR_MESSAGES.PRODUCT_NOT_FOUND, HTTP_STATUS.NOT_FOUND);
@@ -51,6 +58,7 @@ export const ProductService = {
   },
 
   async delete(id) {
+    assertValidId(id);
     const existing = await ProductRepository.findById(id);
     if (!existing) throw new AppError(ERROR_MESSAGES.PRODUCT_NOT_FOUND, HTTP_STATUS.NOT_FOUND);
     return ProductRepository.delete(id);

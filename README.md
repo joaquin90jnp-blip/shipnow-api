@@ -38,6 +38,10 @@ src/
 │   └── index.js        # PRODUCT_STATUS, USER_ROLES, HTTP_STATUS, ERROR_MESSAGES
 ├── errors/         # Errores tipados de la aplicación
 │   └── AppError.js     # Error con statusCode para mapear HTTP
+├── utils/          # Utilidades puras
+│   ├── password.js     # Hash y verificación con scrypt
+│   ├── validation.js   # Validación de ObjectId
+│   └── errorResponse.js # Respuesta HTTP de error centralizada
 ├── controllers/    # Capa HTTP (req/res)
 ├── services/       # Lógica de negocio
 ├── repositories/   # Acceso a datos (Mongoose)
@@ -69,7 +73,13 @@ Esto permite:
 
 ### Manejo de errores y status HTTP
 
-Los Services lanzan `AppError(mensaje, statusCode)` (`src/errors/AppError.js`) cuando una regla de negocio falla (validación → 400, recurso inexistente → 404). Los Controllers solo leen `error.statusCode` y responden; no interpretan el texto del mensaje ni conocen detalles de persistencia. Los códigos y mensajes viven en `HTTP_STATUS` y `ERROR_MESSAGES` dentro de `src/constants/index.js`.
+Los Services lanzan `AppError(mensaje, statusCode)` (`src/errors/AppError.js`) cuando una regla de negocio falla (validación → 400, recurso inexistente → 404, ObjectId inválido → 400). Los Controllers solo leen `error.statusCode` y responden; no interpretan el texto del mensaje ni conocen detalles de persistencia. Los códigos y mensajes viven en `HTTP_STATUS` y `ERROR_MESSAGES` dentro de `src/constants/index.js`. Los errores 500 se responden con un mensaje genérico para no filtrar detalles internos.
+
+### Contraseñas
+
+`src/utils/password.js` hashea con `scrypt` de `node:crypto` (sin dependencias externas) usando salt aleatorio por contraseña. La API recibe `password` al crear/actualizar un usuario y persiste únicamente `passwordHash`; el modelo lo excluye de las respuestas (`select: false` + `toJSON`).
+
+> Autenticación y autorización quedan fuera del alcance del Módulo 1: todavía no hay login ni restricción de quién puede cambiar roles o borrar usuarios.
 
 ## Endpoints
 
@@ -86,3 +96,16 @@ Los Services lanzan `AppError(mensaje, statusCode)` (`src/errors/AppError.js`) c
 - `POST /users` — Crea usuario
 - `PUT /users/:id` — Actualiza usuario
 - `DELETE /users/:id` — Elimina usuario
+
+Ejemplo de creación de usuario:
+
+```json
+{
+  "name": "Ana",
+  "email": "ana@example.com",
+  "password": "secreto123",
+  "role": "USER"
+}
+```
+
+`password` nunca se devuelve ni se almacena en texto plano; `role` es opcional y por defecto es `USER`.

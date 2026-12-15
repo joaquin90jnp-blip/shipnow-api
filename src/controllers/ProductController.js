@@ -1,9 +1,5 @@
 import { HTTP_STATUS } from '../constants/index.js';
-
-function sendError(res, error) {
-  const statusCode = error.statusCode ?? HTTP_STATUS.INTERNAL_SERVER_ERROR;
-  res.status(statusCode).json({ error: error.message });
-}
+import { sendError } from '../utils/errorResponse.js';
 
 export class ProductController {
   constructor(productService) {
