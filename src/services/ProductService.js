@@ -1,18 +1,19 @@
 import { ProductRepository } from '../repositories/ProductRepository.js';
-import { PRODUCT_STATUS } from '../constants/index.js';
+import { PRODUCT_STATUS, HTTP_STATUS, ERROR_MESSAGES } from '../constants/index.js';
+import { AppError } from '../errors/AppError.js';
 
 function validateProductData(data, isUpdate = false) {
   if (!isUpdate) {
-    if (!data.name?.trim()) throw new Error('Name is required');
-    if (!data.description?.trim()) throw new Error('Description is required');
-    if (typeof data.price !== 'number' || data.price < 0) throw new Error('Price must be >= 0');
-    if (typeof data.stock !== 'number' || data.stock < 0) throw new Error('Stock must be >= 0');
+    if (!data.name?.trim()) throw new AppError(ERROR_MESSAGES.NAME_REQUIRED, HTTP_STATUS.BAD_REQUEST);
+    if (!data.description?.trim()) throw new AppError(ERROR_MESSAGES.DESCRIPTION_REQUIRED, HTTP_STATUS.BAD_REQUEST);
+    if (typeof data.price !== 'number' || data.price < 0) throw new AppError(ERROR_MESSAGES.PRICE_INVALID, HTTP_STATUS.BAD_REQUEST);
+    if (typeof data.stock !== 'number' || data.stock < 0) throw new AppError(ERROR_MESSAGES.STOCK_INVALID, HTTP_STATUS.BAD_REQUEST);
   } else {
     if (data.price !== undefined && (typeof data.price !== 'number' || data.price < 0)) {
-      throw new Error('Price must be >= 0');
+      throw new AppError(ERROR_MESSAGES.PRICE_INVALID, HTTP_STATUS.BAD_REQUEST);
     }
     if (data.stock !== undefined && (typeof data.stock !== 'number' || data.stock < 0)) {
-      throw new Error('Stock must be >= 0');
+      throw new AppError(ERROR_MESSAGES.STOCK_INVALID, HTTP_STATUS.BAD_REQUEST);
     }
   }
 }
@@ -29,7 +30,7 @@ export const ProductService = {
 
   async getById(id) {
     const product = await ProductRepository.findById(id);
-    if (!product) throw new Error('Producto no encontrado');
+    if (!product) throw new AppError(ERROR_MESSAGES.PRODUCT_NOT_FOUND, HTTP_STATUS.NOT_FOUND);
     return product;
   },
 
@@ -42,7 +43,7 @@ export const ProductService = {
   async update(id, data) {
     validateProductData(data, true);
     const existing = await ProductRepository.findById(id);
-    if (!existing) throw new Error('Producto no encontrado');
+    if (!existing) throw new AppError(ERROR_MESSAGES.PRODUCT_NOT_FOUND, HTTP_STATUS.NOT_FOUND);
 
     const newStock = data.stock ?? existing.stock;
     const status = computeStatus(newStock);
@@ -51,7 +52,7 @@ export const ProductService = {
 
   async delete(id) {
     const existing = await ProductRepository.findById(id);
-    if (!existing) throw new Error('Producto no encontrado');
+    if (!existing) throw new AppError(ERROR_MESSAGES.PRODUCT_NOT_FOUND, HTTP_STATUS.NOT_FOUND);
     return ProductRepository.delete(id);
   },
 };

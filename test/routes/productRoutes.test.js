@@ -2,6 +2,8 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert';
 import express from 'express';
 import request from 'supertest';
+import { AppError } from '../../src/errors/AppError.js';
+import { ERROR_MESSAGES, HTTP_STATUS } from '../../src/constants/index.js';
 
 describe('productRoutes', () => {
   it('GET /products returns 200', async () => {
@@ -15,13 +17,13 @@ describe('productRoutes', () => {
     const router = express.Router();
     router.get('/', controller.getAll.bind(controller));
     app.use('/products', router);
-    
+
     const res = await request(app).get('/products');
-    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.status, HTTP_STATUS.OK);
   });
   it('POST /products returns 400 for missing body', async () => {
     const mockService = {
-      create: () => { throw new Error('Price must be >= 0'); },
+      create: () => { throw new AppError(ERROR_MESSAGES.PRICE_INVALID, HTTP_STATUS.BAD_REQUEST); },
     };
     const app = express();
     app.use(express.json());
@@ -30,8 +32,8 @@ describe('productRoutes', () => {
     const router = express.Router();
     router.post('/', controller.create.bind(controller));
     app.use('/products', router);
-    
+
     const res = await request(app).post('/products').send({});
-    assert.strictEqual(res.status, 400);
+    assert.strictEqual(res.status, HTTP_STATUS.BAD_REQUEST);
   });
 });

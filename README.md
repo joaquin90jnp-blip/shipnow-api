@@ -23,6 +23,10 @@ npm run dev
 npm test
 ```
 
+> Los tests de integración (modelos, repositorios, servicios y conexión) requieren
+> una instancia de MongoDB accesible en `MONGODB_URI`. Los tests unitarios
+> (configuración, constantes, controllers, rutas y app) corren sin base de datos.
+
 ## Estructura del proyecto
 
 ```
@@ -31,7 +35,9 @@ src/
 │   ├── env.config.js   # Validación de variables con Zod
 │   └── db.js           # Conexión a MongoDB
 ├── constants/      # Constantes de dominio congeladas
-│   └── index.js        # PRODUCT_STATUS, USER_ROLES
+│   └── index.js        # PRODUCT_STATUS, USER_ROLES, HTTP_STATUS, ERROR_MESSAGES
+├── errors/         # Errores tipados de la aplicación
+│   └── AppError.js     # Error con statusCode para mapear HTTP
 ├── controllers/    # Capa HTTP (req/res)
 ├── services/       # Lógica de negocio
 ├── repositories/   # Acceso a datos (Mongoose)
@@ -59,7 +65,11 @@ Esto permite:
 
 ### Configuración validada al arranque
 
-`src/config/env.config.js` usa Zod para validar `PORT`, `MONGODB_URI`, `NODE_ENV`. Si falta alguna, la app termina con mensaje claro antes de intentar conectar a BD.
+`src/config/env.config.js` usa Zod para validar `PORT`, `MONGODB_URI`, `NODE_ENV`. Si falta alguna, la app termina con mensaje claro antes de intentar conectar a BD. Es el único módulo que lee `process.env`; el resto del código recibe la configuración ya validada.
+
+### Manejo de errores y status HTTP
+
+Los Services lanzan `AppError(mensaje, statusCode)` (`src/errors/AppError.js`) cuando una regla de negocio falla (validación → 400, recurso inexistente → 404). Los Controllers solo leen `error.statusCode` y responden; no interpretan el texto del mensaje ni conocen detalles de persistencia. Los códigos y mensajes viven en `HTTP_STATUS` y `ERROR_MESSAGES` dentro de `src/constants/index.js`.
 
 ## Endpoints
 
