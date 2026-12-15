@@ -25,6 +25,6 @@ export const UserRepository = {
   },
 
   async delete(id) {
-    return User.findByIdAndDelete(id, DEFAULT_PROJECTION).lean();
+    return User.findByIdAndDelete(id, { projection: DEFAULT_PROJECTION }).lean();
   },
 };

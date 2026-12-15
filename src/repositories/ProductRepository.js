@@ -21,6 +21,6 @@ export const ProductRepository = {
   },
 
   async delete(id) {
-    return Product.findByIdAndDelete(id, DEFAULT_PROJECTION).lean();
+    return Product.findByIdAndDelete(id, { projection: DEFAULT_PROJECTION }).lean();
   },
 };
