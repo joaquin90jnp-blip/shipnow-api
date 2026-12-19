@@ -1,10 +1,11 @@
+import { HTTP_STATUS } from '../constants/index.js';
 import { productService } from '../services/productService.js';
 
 export function createProductController(service) {
   async function getAll(req, res, next) {
     try {
       const result = await service.findAll();
-      res.status(200).json(result);
+      res.status(HTTP_STATUS.OK).json(result);
     } catch (error) {
       next(error);
     }
@@ -13,7 +14,7 @@ export function createProductController(service) {
   async function getById(req, res, next) {
     try {
       const result = await service.findById(req.params.id);
-      res.status(200).json(result);
+      res.status(HTTP_STATUS.OK).json(result);
     } catch (error) {
       next(error);
     }
@@ -22,7 +23,7 @@ export function createProductController(service) {
   async function create(req, res, next) {
     try {
       const result = await service.create(req.body);
-      res.status(201).json(result);
+      res.status(HTTP_STATUS.CREATED).json(result);
     } catch (error) {
       next(error);
     }
@@ -31,7 +32,7 @@ export function createProductController(service) {
   async function updateById(req, res, next) {
     try {
       const result = await service.updateById(req.params.id, req.body);
-      res.status(200).json(result);
+      res.status(HTTP_STATUS.OK).json(result);
     } catch (error) {
       next(error);
     }
@@ -40,7 +41,7 @@ export function createProductController(service) {
   async function deleteById(req, res, next) {
     try {
       await service.deleteById(req.params.id);
-      res.status(204).send();
+      res.status(HTTP_STATUS.NO_CONTENT).send();
     } catch (error) {
       next(error);
     }

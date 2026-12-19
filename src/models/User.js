@@ -1,9 +1,7 @@
 import mongoose from 'mongoose';
-import { ROLES } from '../constants/index.js';
+import { ROLES, EMAIL_PATTERN } from '../constants/index.js';
 
 const { Schema } = mongoose;
-
-const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const userSchema = new Schema(
   {
@@ -18,7 +16,7 @@ const userSchema = new Schema(
       unique: true,
       trim: true,
       lowercase: true,
-      match: [emailRegex, 'Email inválido'],
+      match: [EMAIL_PATTERN, 'Email inválido'],
     },
     role: {
       type: String,

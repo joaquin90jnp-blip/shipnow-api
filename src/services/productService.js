@@ -1,4 +1,9 @@
-import { PRODUCT_STATUS } from '../constants/index.js';
+import {
+  PRODUCT_STATUS,
+  HTTP_STATUS,
+  ERROR_CODES,
+  ERROR_MESSAGES,
+} from '../constants/index.js';
 import { HttpError } from '../utils/httpError.js';
 import { productRepository } from '../repositories/productRepository.js';
 
@@ -9,61 +14,69 @@ function deriveStatus(stock) {
   return stock > 0 ? PRODUCT_STATUS.AVAILABLE : PRODUCT_STATUS.OUT_OF_STOCK;
 }
 
+function validationError(message) {
+  return new HttpError(HTTP_STATUS.BAD_REQUEST, ERROR_CODES.VALIDATION_ERROR, message);
+}
+
+function notFoundError() {
+  return new HttpError(HTTP_STATUS.NOT_FOUND, ERROR_CODES.NOT_FOUND, ERROR_MESSAGES.PRODUCT_NOT_FOUND);
+}
+
 function validateCreateInput(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
-    throw new HttpError(400, 'VALIDATION_ERROR', 'El cuerpo de la petición debe ser un objeto');
+    throw validationError(ERROR_MESSAGES.BODY_MUST_BE_OBJECT);
   }
 
   const { name, description, price, stock } = input;
 
   if (name === undefined || name === null || typeof name !== 'string' || name.trim() === '') {
-    throw new HttpError(400, 'VALIDATION_ERROR', 'El nombre es requerido y no puede estar vacío');
+    throw validationError(ERROR_MESSAGES.NAME_REQUIRED);
   }
 
   if (price === undefined || price === null || typeof price !== 'number' || !Number.isFinite(price) || price < 0) {
-    throw new HttpError(400, 'VALIDATION_ERROR', 'El precio debe ser un número finito mayor o igual a 0');
+    throw validationError(ERROR_MESSAGES.PRICE_INVALID);
   }
 
   if (stock === undefined || stock === null || typeof stock !== 'number' || !Number.isInteger(stock) || stock < 0) {
-    throw new HttpError(400, 'VALIDATION_ERROR', 'El stock debe ser un entero mayor o igual a 0');
+    throw validationError(ERROR_MESSAGES.STOCK_INVALID);
   }
 
   if (description !== undefined && typeof description !== 'string') {
-    throw new HttpError(400, 'VALIDATION_ERROR', 'La descripción debe ser una cadena de texto');
+    throw validationError(ERROR_MESSAGES.DESCRIPTION_INVALID);
   }
 }
 
 function validateUpdateInput(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
-    throw new HttpError(400, 'VALIDATION_ERROR', 'El cuerpo de la petición debe ser un objeto');
+    throw validationError(ERROR_MESSAGES.BODY_MUST_BE_OBJECT);
   }
 
   const hasUpdatableField = ALLOWED_UPDATE_FIELDS.some((field) => input[field] !== undefined);
 
   if (!hasUpdatableField) {
-    throw new HttpError(400, 'VALIDATION_ERROR', 'Debe proporcionar al menos un campo actualizable');
+    throw validationError(ERROR_MESSAGES.NO_UPDATABLE_FIELDS);
   }
 
   if (input.name !== undefined) {
     if (typeof input.name !== 'string' || input.name.trim() === '') {
-      throw new HttpError(400, 'VALIDATION_ERROR', 'El nombre no puede estar vacío');
+      throw validationError(ERROR_MESSAGES.NAME_EMPTY);
     }
   }
 
   if (input.price !== undefined) {
     if (typeof input.price !== 'number' || !Number.isFinite(input.price) || input.price < 0) {
-      throw new HttpError(400, 'VALIDATION_ERROR', 'El precio debe ser un número finito mayor o igual a 0');
+      throw validationError(ERROR_MESSAGES.PRICE_INVALID);
     }
   }
 
   if (input.stock !== undefined) {
     if (typeof input.stock !== 'number' || !Number.isInteger(input.stock) || input.stock < 0) {
-      throw new HttpError(400, 'VALIDATION_ERROR', 'El stock debe ser un entero mayor o igual a 0');
+      throw validationError(ERROR_MESSAGES.STOCK_INVALID);
     }
   }
 
   if (input.description !== undefined && typeof input.description !== 'string') {
-    throw new HttpError(400, 'VALIDATION_ERROR', 'La descripción debe ser una cadena de texto');
+    throw validationError(ERROR_MESSAGES.DESCRIPTION_INVALID);
   }
 }
 
@@ -86,7 +99,7 @@ function createProductService(repository) {
     async findById(id) {
       const product = await repository.findById(id);
       if (!product) {
-        throw new HttpError(404, 'NOT_FOUND', 'Producto no encontrado');
+        throw notFoundError();
       }
       return product;
     },
@@ -119,7 +132,7 @@ function createProductService(repository) {
 
       const updated = await repository.updateById(id, payload);
       if (!updated) {
-        throw new HttpError(404, 'NOT_FOUND', 'Producto no encontrado');
+        throw notFoundError();
       }
       return updated;
     },
@@ -127,7 +140,7 @@ function createProductService(repository) {
     async deleteById(id) {
       const deleted = await repository.deleteById(id);
       if (!deleted) {
-        throw new HttpError(404, 'NOT_FOUND', 'Producto no encontrado');
+        throw notFoundError();
       }
       return deleted;
     },

@@ -1,61 +1,77 @@
-import { ROLES } from '../constants/index.js';
+import {
+  ROLES,
+  HTTP_STATUS,
+  ERROR_CODES,
+  ERROR_MESSAGES,
+  EMAIL_PATTERN,
+} from '../constants/index.js';
 import { HttpError } from '../utils/httpError.js';
 import { userRepository } from '../repositories/userRepository.js';
 
 const ALLOWED_CREATE_FIELDS = ['name', 'email', 'role'];
 const ALLOWED_UPDATE_FIELDS = ['name', 'email', 'role'];
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 function normalizeEmail(email) {
   return email.trim().toLowerCase();
 }
 
+function validationError(message) {
+  return new HttpError(HTTP_STATUS.BAD_REQUEST, ERROR_CODES.VALIDATION_ERROR, message);
+}
+
+function conflictError(message) {
+  return new HttpError(HTTP_STATUS.CONFLICT, ERROR_CODES.CONFLICT, message);
+}
+
+function notFoundError() {
+  return new HttpError(HTTP_STATUS.NOT_FOUND, ERROR_CODES.NOT_FOUND, ERROR_MESSAGES.USER_NOT_FOUND);
+}
+
 function validateCreateInput(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
-    throw new HttpError(400, 'VALIDATION_ERROR', 'El cuerpo de la petición debe ser un objeto');
+    throw validationError(ERROR_MESSAGES.BODY_MUST_BE_OBJECT);
   }
 
   const { name, email, role } = input;
 
   if (name === undefined || name === null || typeof name !== 'string' || name.trim() === '') {
-    throw new HttpError(400, 'VALIDATION_ERROR', 'El nombre es requerido y no puede estar vacío');
+    throw validationError(ERROR_MESSAGES.NAME_REQUIRED);
   }
 
-  if (email === undefined || email === null || typeof email !== 'string' || !EMAIL_REGEX.test(email.trim())) {
-    throw new HttpError(400, 'VALIDATION_ERROR', 'El email es requerido y debe tener formato válido');
+  if (email === undefined || email === null || typeof email !== 'string' || !EMAIL_PATTERN.test(email.trim())) {
+    throw validationError(ERROR_MESSAGES.EMAIL_REQUIRED_INVALID);
   }
 
   if (role !== undefined && !Object.values(ROLES).includes(role)) {
-    throw new HttpError(400, 'VALIDATION_ERROR', 'El rol debe ser USER o ADMIN');
+    throw validationError(ERROR_MESSAGES.ROLE_INVALID);
   }
 }
 
 function validateUpdateInput(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
-    throw new HttpError(400, 'VALIDATION_ERROR', 'El cuerpo de la petición debe ser un objeto');
+    throw validationError(ERROR_MESSAGES.BODY_MUST_BE_OBJECT);
   }
 
   const hasUpdatableField = ALLOWED_UPDATE_FIELDS.some((field) => input[field] !== undefined);
 
   if (!hasUpdatableField) {
-    throw new HttpError(400, 'VALIDATION_ERROR', 'Debe proporcionar al menos un campo actualizable');
+    throw validationError(ERROR_MESSAGES.NO_UPDATABLE_FIELDS);
   }
 
   if (input.name !== undefined) {
     if (typeof input.name !== 'string' || input.name.trim() === '') {
-      throw new HttpError(400, 'VALIDATION_ERROR', 'El nombre no puede estar vacío');
+      throw validationError(ERROR_MESSAGES.NAME_EMPTY);
     }
   }
 
   if (input.email !== undefined) {
-    if (typeof input.email !== 'string' || !EMAIL_REGEX.test(input.email.trim())) {
-      throw new HttpError(400, 'VALIDATION_ERROR', 'El email debe tener formato válido');
+    if (typeof input.email !== 'string' || !EMAIL_PATTERN.test(input.email.trim())) {
+      throw validationError(ERROR_MESSAGES.EMAIL_INVALID);
     }
   }
 
   if (input.role !== undefined && !Object.values(ROLES).includes(input.role)) {
-    throw new HttpError(400, 'VALIDATION_ERROR', 'El rol debe ser USER o ADMIN');
+    throw validationError(ERROR_MESSAGES.ROLE_INVALID);
   }
 }
 
@@ -78,7 +94,7 @@ function createUserService(repository) {
     async findById(id) {
       const user = await repository.findById(id);
       if (!user) {
-        throw new HttpError(404, 'NOT_FOUND', 'Usuario no encontrado');
+        throw notFoundError();
       }
       return user;
     },
@@ -89,7 +105,7 @@ function createUserService(repository) {
       const normalizedEmail = normalizeEmail(input.email);
       const existing = await repository.findByEmail(normalizedEmail);
       if (existing) {
-        throw new HttpError(409, 'CONFLICT', 'El email ya está registrado');
+        throw conflictError(ERROR_MESSAGES.EMAIL_ALREADY_REGISTERED);
       }
 
       const payload = pickAllowedFields(input, ALLOWED_CREATE_FIELDS);
@@ -112,14 +128,14 @@ function createUserService(repository) {
         const normalizedEmail = normalizeEmail(payload.email);
         const existing = await repository.findByEmail(normalizedEmail);
         if (existing && String(existing._id) !== String(id)) {
-          throw new HttpError(409, 'CONFLICT', 'El email ya está registrado por otro usuario');
+          throw conflictError(ERROR_MESSAGES.EMAIL_TAKEN_BY_OTHER);
         }
         payload.email = normalizedEmail;
       }
 
       const updated = await repository.updateById(id, payload);
       if (!updated) {
-        throw new HttpError(404, 'NOT_FOUND', 'Usuario no encontrado');
+        throw notFoundError();
       }
       return updated;
     },
@@ -127,7 +143,7 @@ function createUserService(repository) {
     async deleteById(id) {
       const deleted = await repository.deleteById(id);
       if (!deleted) {
-        throw new HttpError(404, 'NOT_FOUND', 'Usuario no encontrado');
+        throw notFoundError();
       }
       return deleted;
     },

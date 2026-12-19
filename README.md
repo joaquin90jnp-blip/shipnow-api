@@ -45,7 +45,7 @@ src/
 │   ├── env.config.js     # Único lector de process.env/dotenv; valida PORT/MONGODB_URI/NODE_ENV
 │   └── database.js       # connectDatabase(uri) -> mongoose.connect()
 ├── constants/
-│   └── index.js          # PRODUCT_STATUS, ROLES (Object.freeze)
+│   └── index.js          # PRODUCT_STATUS, ROLES, HTTP_STATUS, ERROR_CODES, ERROR_MESSAGES, EMAIL_PATTERN (Object.freeze)
 ├── controllers/
 │   ├── productController.js
 │   └── userController.js
