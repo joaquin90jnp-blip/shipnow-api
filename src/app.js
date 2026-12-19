@@ -1,15 +1,21 @@
 import express from 'express';
 import { productRoutes } from './routes/productRoutes.js';
 import { userRoutes } from './routes/userRoutes.js';
-import { HTTP_STATUS, ERROR_MESSAGES } from './constants/index.js';
-import { sendError } from './utils/errorResponse.js';
+import { notFoundHandler, errorHandler } from './middlewares/errorHandler.js';
 
-export function createApp() {
+export function createApp({ productRoutes: productRouter = productRoutes, userRoutes: userRouter = userRoutes } = {}) {
   const app = express();
-  app.use(express.json({ limit: '100kb' }));
-  app.use('/products', productRoutes);
-  app.use('/users', userRoutes);
-  app.use((req, res) => res.status(HTTP_STATUS.NOT_FOUND).json({ error: ERROR_MESSAGES.ROUTE_NOT_FOUND }));
-  app.use((err, req, res, next) => sendError(res, err));
+
+  app.use(express.json());
+
+  app.use('/api/products', productRouter);
+  app.use('/api/users', userRouter);
+
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+
   return app;
 }
+
+export const app = createApp();
+export default app;

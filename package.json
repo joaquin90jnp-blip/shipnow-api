@@ -1,19 +1,20 @@
 {
-  "name": "shipnow-api",
+  "name": "shipnow",
   "version": "1.0.0",
+  "description": "ShipNow API - Product and User management",
   "type": "module",
+  "private": true,
   "scripts": {
-    "dev": "node --watch src/server.js",
     "start": "node src/server.js",
-    "test": "node --test --test-concurrency=1 test/"
+    "dev": "node --watch src/server.js",
+    "test": "node --test"
   },
   "dependencies": {
     "express": "^4.19.2",
-    "mongoose": "^8.5.0",
-    "dotenv": "^16.4.5",
-    "zod": "^3.23.8"
+    "mongoose": "^8.4.1",
+    "dotenv": "^16.4.5"
   },
-  "devDependencies": {
-    "supertest": "^7.0.0"
+  "engines": {
+    "node": ">=18.0.0"
   }
 }

@@ -1,14 +1,18 @@
 import { Router } from 'express';
-import { UserController } from '../controllers/UserController.js';
-import { UserService } from '../services/UserService.js';
+import { userController } from '../controllers/userController.js';
 
-const router = Router();
-const controller = new UserController(UserService);
+export function createUserRouter(controller) {
+  const router = Router();
 
-router.get('/', controller.getAll.bind(controller));
-router.get('/:id', controller.getById.bind(controller));
-router.post('/', controller.create.bind(controller));
-router.put('/:id', controller.update.bind(controller));
-router.delete('/:id', controller.delete.bind(controller));
+  router.get('/', controller.getAll);
+  router.get('/:id', controller.getById);
+  router.post('/', controller.create);
+  router.patch('/:id', controller.updateById);
+  router.delete('/:id', controller.deleteById);
 
-export { router as userRoutes };
+  return router;
+}
+
+export const userRoutes = createUserRouter(userController);
+
+export default userRoutes;

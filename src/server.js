@@ -1,15 +1,23 @@
-import { validateConfig } from './config/env.config.js';
-import { connectDB } from './config/db.js';
-import { createApp } from './app.js';
+import { config } from './config/index.js';
+import { connectDatabase } from './config/database.js';
+import { app } from './app.js';
 
-const config = validateConfig();
-
-async function start() {
-  await connectDB(config.MONGODB_URI);
-  const app = createApp();
-  app.listen(config.PORT, () => {
-    console.log(`Server running on port ${config.PORT} in ${config.NODE_ENV} mode`);
-  });
+async function startServer() {
+  try {
+    await connectDatabase(config.mongodbUri);
+    const server = app.listen(config.port, () => {
+      console.log(`Servidor escuchando en puerto ${config.port}`);
+    });
+    server.on('error', (error) => {
+      console.error('Error del servidor HTTP:', error.message);
+      process.exit(1);
+    });
+  } catch (error) {
+    console.error('Error conectando a MongoDB:', error.message);
+    process.exit(1);
+  }
 }
 
-start();
+startServer();
+
+export { startServer };
